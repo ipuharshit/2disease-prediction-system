@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disease Prediction System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #101a17; --panel: #16231f; --line: #25352f; --ink: #e6efe9; --ink-2: #9fb1a9; --ink-3: #6c8279;
+  --accent: #5fae9c; --accent-ink: #0d1815; --hi: #d7765f; --mid: #d6a64a; --lo: #5fae9c;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); padding: 56px 20px 72px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+main { max-width: 600px; margin: 0 auto; }
+
+.eyebrow { font: 400 13px var(--mono); color: var(--ink-3); letter-spacing: .04em; text-transform: uppercase; }
+h1 { font: 500 clamp(34px, 7vw, 44px)/1.12 var(--serif); margin: 10px 0 16px; max-width: 9em; }
+.intro { color: var(--ink-2); font-size: 17px; }
+
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; margin: 40px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.sec-head h2 { font: 600 16px var(--sans); }
+.sec-head span { font: 400 13px var(--mono); color: var(--ink-3); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 8px 16px; cursor: pointer; font-size: 15px; transition: background .12s, border-color .12s, color .12s; }
+.chip:hover { border-color: var(--ink-3); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 500; }
+
+.basics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.basics label, .dur-row label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.ctl { width: 100%; height: 46px; padding: 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.ctl:focus { outline: none; border-color: var(--accent); }
+.ctl.bad { border-color: var(--hi); }
+.err { color: var(--hi); font-size: 13px; margin-top: 4px; }
+.dur-row { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.dur-row label { margin: 0; }
+.dur-row output { font: 400 13px var(--mono); color: var(--ink-2); min-width: 64px; text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--line); border-radius: 4px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; cursor: pointer; }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; cursor: pointer; }
+
+.run { width: 100%; height: 52px; margin-top: 28px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 3px; font-weight: 600; cursor: pointer; transition: filter .15s; }
+.run:hover { filter: brightness(1.08); }
+.fine { color: var(--ink-3); font-size: 13px; margin-top: 12px; }
+
+#results { margin-top: 48px; }
+.urgent { background: color-mix(in srgb, var(--hi) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--hi) 55%, transparent); border-radius: 3px; padding: 14px 18px; font-size: 15px; margin-bottom: 20px; }
+.res { padding: 22px 0; border-top: 1px solid var(--line); }
+.res:first-of-type { border-top: 0; }
+.res-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.res h3 { font: 500 24px/1.2 var(--serif); }
+.pct { font: 400 15px var(--mono); color: var(--ink-2); }
+.track { height: 6px; background: var(--panel); border-radius: 6px; margin: 12px 0; overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 6px; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.res p { color: var(--ink-2); font-size: 15px; }
+.res code { font: 400 13px var(--mono); color: var(--c); margin-right: 8px; }
+.tag-hi { --c: var(--hi); } .tag-mid { --c: var(--mid); } .tag-lo { --c: var(--lo); }
+.disclaimer { background: var(--panel); border-radius: 3px; padding: 18px 20px; color: var(--ink-2); font-size: 15px; margin-top: 28px; }
+.none { color: var(--ink-2); padding: 12px 0; }
+
+@media (max-width: 480px) { body { padding-top: 40px; } .basics { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Disease prediction system — Demo</div>
+  <h1>Describe what you’re feeling.</h1>
+  <p class="intro">Select your symptoms and a few basics. This gives a rough, non-diagnostic read on what might be going on. It is built to show the interface, not to replace a clinician.</p>
+
+  <div class="sec-head"><h2>Symptoms</h2><span id="count">0 selected</span></div>
+  <div class="chips" id="chips"></div>
+
+  <div class="sec-head"><h2>Basics</h2></div>
+  <form id="form" novalidate>
+    <div class="basics">
+      <div>
+        <label for="age">Age</label>
+        <input class="ctl" id="age" type="number" inputmode="numeric" min="0" max="120" placeholder="e.g. 34">
+        <div class="err" id="age-err"></div>
+      </div>
+      <div>
+        <label for="sex">Sex</label>
+        <select class="ctl" id="sex">
+          <option>Prefer not to say</option><option>Female</option><option>Male</option>
+        </select>
+      </div>
+      <div class="dur-row">
+        <label for="dur">Duration</label>
+        <input id="dur" type="range" min="1" max="14" value="3">
+        <output id="dur-out" for="dur">3 days</output>
+      </div>
+    </div>
+    <button class="run" type="submit">Run assessment</button>
+    <p class="fine" id="msg">Estimates are illustrative and generated locally in your browser.</p>
+  </form>
+
+  <section id="results" aria-live="polite" hidden></section>
+</main>
+
+<script>
+(function () {
+  var SYMPTOMS = ["Fever", "Cough", "Fatigue", "Headache", "Sore throat", "Runny nose", "Shortness of breath", "Chest pain",
+    "Nausea", "Muscle aches", "Loss of smell/taste", "Diarrhea", "Chills", "Rash", "Joint pain", "Dizziness"];
+
+  // w = how strongly each symptom points to the condition (0–1); max = typical illness length in days (acute ones)
+  var CONDITIONS = [
+    { n: "Common cold", max: 10, w: { "Runny nose": .9, "Sore throat": .8, "Cough": .7, "Headache": .3, "Fatigue": .3, "Fever": .2 } },
+    { n: "Influenza", max: 8, w: { "Fever": .9, "Muscle aches": .9, "Chills": .8, "Fatigue": .8, "Headache": .7, "Cough": .7, "Sore throat": .4 } },
+    { n: "COVID-19 (illustrative)", max: 14, w: { "Loss of smell/taste": .9, "Cough": .8, "Fever": .7, "Fatigue": .7, "Sore throat": .5, "Muscle aches": .5, "Shortness of breath": .5, "Headache": .4 } },
+    { n: "Seasonal allergies", min: 5, w: { "Runny nose": .9, "Cough": .4, "Sore throat": .3, "Headache": .3, "Fatigue": .3 } },
+    { n: "Gastroenteritis", max: 7, w: { "Diarrhea": .95, "Nausea": .9, "Fever": .5, "Fatigue": .5, "Chills": .4, "Muscle aches": .3, "Dizziness": .3, "Headache": .3 } },
+    { n: "Migraine", w: { "Headache": .95, "Nausea": .7, "Dizziness": .5, "Fatigue": .3 } },
+    { n: "Dengue (illustrative)", max: 10, w: { "Fever": .9, "Joint pain": .9, "Muscle aches": .8, "Headache": .7, "Rash": .7, "Fatigue": .6, "Nausea": .5, "Chills": .4 } },
+    { n: "Pneumonia", min: 4, w: { "Shortness of breath": .9, "Cough": .8, "Fever": .7, "Chest pain": .7, "Chills": .5, "Fatigue": .5 } }
+  ];
+
+  var selected = {};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+
+  // Chips
+  SYMPTOMS.forEach(function (s) {
+    var b = el("button", "chip", s); b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.onclick = function () {
+      selected[s] = !selected[s];
+      b.setAttribute("aria-pressed", String(!!selected[s]));
+      $("count").textContent = Object.keys(selected).filter(function (k) { return selected[k]; }).length + " selected";
+      $("msg").textContent = "Estimates are illustrative and generated locally in your browser.";
+    };
+    $("chips").appendChild(b);
+  });
+
+  $("dur").oninput = function () { var d = +this.value; $("dur-out").textContent = d + (d === 1 ? " day" : " days") + (d === 14 ? "+" : ""); };
+
+  function score(c, picks, days) {
+    var matched = picks.filter(function (s) { return c.w[s]; });
+    if (!matched.length) return null;
+    var mw = matched.reduce(function (a, s) { return a + c.w[s]; }, 0);
+    var total = Object.keys(c.w).reduce(function (a, k) { return a + c.w[k]; }, 0);
+    var v = 0.6 * (mw / picks.length) + 0.4 * (mw / total);
+    if (c.max && days > c.max) v *= 0.8;
+    if (c.min && days >= c.min) v *= 1.12;
+    if (c.min && days < c.min) v *= 0.9;
+    return { n: c.n, p: Math.max(5, Math.min(95, Math.round(v * 100))), m: matched.length };
+  }
+
+  $("form").onsubmit = function (ev) {
+    ev.preventDefault();
+    var picks = SYMPTOMS.filter(function (s) { return selected[s]; });
+    if (!picks.length) { $("msg").textContent = "Select at least one symptom to run the assessment."; $("msg").style.color = "var(--hi)"; return; }
+    $("msg").style.color = "";
+    var ageRaw = $("age").value.trim(), age = ageRaw === "" ? null : +ageRaw;
+    var bad = age !== null && (isNaN(age) || age < 0 || age > 120);
+    $("age").classList.toggle("bad", bad); $("age-err").textContent = bad ? "Enter an age between 0 and 120." : "";
+    if (bad) { $("age").focus(); return; }
+
+    var days = +$("dur").value;
+    var list = CONDITIONS.map(function (c) { return score(c, picks, days); }).filter(Boolean)
+      .sort(function (a, b) { return b.p - a.p; }).slice(0, 4);
+    render(list, picks, age, days);
+  };
+
+  function render(list, picks, age, days) {
+    var r = $("results"); r.hidden = false; r.textContent = "";
+    if (picks.indexOf("Chest pain") > -1 || picks.indexOf("Shortness of breath") > -1)
+      r.appendChild(el("div", "urgent", "Chest pain or trouble breathing can be serious. Seek urgent medical care, and call your local emergency number if it is severe, sudden or getting worse."));
+    else if (age !== null && (age < 5 || age > 65))
+      r.appendChild(el("div", "urgent", "At this age, symptoms are worth checking with a clinician sooner rather than later."));
+    else if (days >= 10)
+      r.appendChild(el("div", "urgent", "Symptoms lasting 10 days or longer are worth discussing with a clinician."));
+
+    var h = el("div", "sec-head"); h.appendChild(el("h2", "", "Likely matches")); h.appendChild(el("span", "", list.length + " shown")); r.appendChild(h);
+
+    if (!list.length) r.appendChild(el("p", "none", "None of the conditions in this demo match your symptoms. If you feel unwell, speak with a healthcare provider."));
+    list.forEach(function (i) {
+      var cls = i.p >= 60 ? "tag-hi" : i.p >= 40 ? "tag-mid" : "tag-lo";
+      var label = i.p >= 60 ? "higher likelihood" : i.p >= 40 ? "moderate likelihood" : "lower likelihood";
+      var row = el("div", "res " + cls);
+      var top = el("div", "res-top"); top.appendChild(el("h3", "", i.n)); top.appendChild(el("span", "pct", i.p + "%")); row.appendChild(top);
+      var tr = el("div", "track"), f = el("i"); tr.appendChild(f); row.appendChild(tr);
+      var p = el("p"); p.appendChild(el("code", "", label));
+      p.appendChild(document.createTextNode("matched on " + i.m + " of your " + picks.length + " selected " + (picks.length === 1 ? "symptom." : "symptoms.")));
+      row.appendChild(p); r.appendChild(row);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.width = i.p + "%"; }); });
+    });
+
+    r.appendChild(el("div", "disclaimer", "This is a demo interface with illustrative, rule-based output. It is not a medical device and not a diagnosis. Speak with a healthcare provider about real symptoms."));
+    r.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+})();
+</script>
+</body>
+</html>
